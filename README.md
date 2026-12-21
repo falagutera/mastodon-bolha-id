@@ -367,7 +367,7 @@ The tests delete data: they only accept a database whose name ends in `_test`, a
 [AGENTS.md](AGENTS.md) is the guide for changing the code, for people and for coding agents (Claude Code, Codex, Cursor and others read it): the exact test commands, a map of the files and their tests, and the rules a change must keep (exact redirect URIs, single-use bound codes, token families, which accounts may sign in, CSRF, CSP, both languages), each with the test that guards it. `CLAUDE.md` only points to it.
 
 ## License
-AGPL-3.0, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
 ## Bot account
 The app's account on bolha.us, @identifica, is marked as a bot and uses [`docs/bot-avatar.png`](docs/bot-avatar.png) as its avatar, in the style of the other bolha.us bots.
