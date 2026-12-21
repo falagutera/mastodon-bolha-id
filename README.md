@@ -301,7 +301,7 @@ Losing Redis signs everyone out of this app and invalidates outstanding tokens a
 ## Testing and security
 This app decides who gets into other tools, so it is tested and reviewed as a security component. What is done today (2026-11-06):
 
-**Every pipeline.** GitLab CI ([`.gitlab-ci.yml`](.gitlab-ci.yml), plus the shared security stage from `open/gcn/ci-templates`, file `security.yml`) runs on every push. The test job runs on every pipeline; the security stage runs on every merge request and every push to `main`; the image is built and published only from `main`.
+**Every pipeline.** GitLab CI ([`.gitlab-ci.yml`](.gitlab-ci.yml), plus the shared security stage from `open/base/ci-templates`, file `security.yml`) runs on every push. The test job runs on every pipeline; the security stage runs on every merge request and every push to `main`; the image is built and published only from `main`.
 
 - Blocking (the pipeline fails and no image is published):
   - `go vet`, a `gofmt` check, and the full test suite against real PostgreSQL 17 and Redis 7.4 services;

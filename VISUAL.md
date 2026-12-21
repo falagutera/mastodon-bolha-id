@@ -1,12 +1,12 @@
 # VISUAL.md — the look of our apps
 
-<!-- open/gcn/ui 0.1.1 — copied by sync.sh; change it in open/gcn/ui, not in the copy. -->
+<!-- open/base/ui 0.1.1 — copied by sync.sh; change it in open/base/ui, not in the copy. -->
 
 Every web app we build looks like one family. The reference is **numeros**
 (`open/bolha/numeros`); atualiza and id follow it too. The stylesheet and this document live in
-**`open/gcn/ui`**: `sync.sh` copies them into each app (`assets/style.css`, `VISUAL.md`),
+**`open/base/ui`**: `sync.sh` copies them into each app (`assets/style.css`, `VISUAL.md`),
 `check.sh` checks an app against the rules below, and `examples/layout.html` is the markup to
-start from. `open/gcn/go-app-template` carries a synced copy, so a new app starts in the look.
+start from. `open/base/go-app-template` carries a synced copy, so a new app starts in the look.
 
 Two families, same tokens and components, different accent:
 
@@ -23,7 +23,7 @@ project's path (`GOAPP_FAMILY`).
 1. **PT and EN, the whole app.** Every text the person sees exists in both languages (a test
    fails when a key is missing in one). Language comes from `?lang=`, then a cookie, then the
    browser's `Accept-Language`, then the configured default; the header has `PT · EN`.
-2. **The stylesheet is the synced one.** `assets/style.css` comes from open/gcn/ui and is never
+2. **The stylesheet is the synced one.** `assets/style.css` comes from open/base/ui and is never
    edited in the app; app rules go in a second file (`assets/<app>.css`) that uses the tokens.
    **The tokens:** `--paper --surface --surface-2 --border --border-strong
    --text --text-dim --text-faint --accent --accent-strong --accent-soft --on-accent --ok --warn
@@ -60,8 +60,8 @@ project's path (`GOAPP_FAMILY`).
 ## Checking an app
 
 ```sh
-~/…/open/gcn/ui/check.sh ~/…/open/bolha/<app>             # FAIL/WARN lines; exit 1 on a FAIL
-~/…/open/gcn/ui/check.sh --assets static ~/…/open/bolha/ajuda
+~/…/open/base/ui/check.sh ~/…/open/bolha/<app>             # FAIL/WARN lines; exit 1 on a FAIL
+~/…/open/base/ui/check.sh --assets static ~/…/open/bolha/ajuda
 ```
 
 It checks what a script can: no `artefatos.css`, webfonts or `font-src`; no `:root:root`; no
