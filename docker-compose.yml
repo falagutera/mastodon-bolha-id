@@ -59,6 +59,6 @@ services:
       retries: 10
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     command: ["redis-server", "--requirepass", "${ID_REDIS_PASSWORD:?set ID_REDIS_PASSWORD in .env}", "--save", "", "--appendonly", "no"]

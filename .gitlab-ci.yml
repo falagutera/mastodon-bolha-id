@@ -13,7 +13,7 @@ test:
   services:
     - name: postgres:17-alpine
       alias: postgres
-    - name: redis:7.4-alpine
+    - name: redis:8.12-alpine
       alias: redis
   variables:
     CGO_ENABLED: "0"
