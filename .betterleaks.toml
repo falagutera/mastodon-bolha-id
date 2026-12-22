@@ -1,0 +1,26 @@
+# Never leave this file empty: an empty config has no rules, so the secret gate passes on anything.
+# betterleaks 2 config (expression format), read by the CI and by sec-check. Check with: betterleaks config check -c .betterleaks.toml
+#
+# prefilter: paths never scanned. Go test fixtures carry fake secrets on purpose.
+prefilter = '''
+matchesAny(attributes["path"], [
+  `_test\.go$`,
+  `(?:^|/)\.betterleaks\.toml$`,
+])
+'''
+
+# filter: findings dropped after a match. Placeholders, not secrets:
+# change-me in .env.example and README, the throwaway Postgres of the CI test job (admin),
+# an upper-case variable name (it names where the secret lives), and the UI strings of i18n.go
+# ("the old %s password stops working.").
+filter = '''
+matchesAny(finding["secret"], [
+  `^change-me(?:-too)?$`,
+  `^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+=?$`,
+]) || matchesAny(finding["line"], [
+  `^\s*(?:POSTGRES_PASSWORD|PGPASSWORD):\s*admin\s*$`,
+]) || (attributes["path"] == "i18n.go" && matchesAny(finding["secret"], [`\s`]))
+'''
+
+[extend]
+useDefault = true
