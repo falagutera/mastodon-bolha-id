@@ -5,6 +5,10 @@ include:
   - project: 'open/base/ci-templates'
     file: '/security.yml'
     ref: main
+  # go:race: the tests with -race and -shuffle=on, coverage and the JUnit report (ci-templates)
+  - project: 'open/base/ci-templates'
+    file: '/go-test.yml'
+    ref: main
 stages: [security, test, build]
 
 test:
@@ -32,6 +36,24 @@ test:
     - go test -p 1 ./...
     - go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
     - "$(go env GOPATH)/bin/govulncheck ./..."
+
+# the same databases as the test job, for the shared go:race
+go:race:
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+    - name: valkey/valkey:9.1-alpine
+      alias: redis
+  variables:
+    POSTGRES_PASSWORD: admin
+    PGPASSWORD: admin
+    ID_TEST_DB_HOST: postgres
+    ID_TEST_REDIS: "redis:6379"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq postgresql-client >/dev/null
+    - until pg_isready -h postgres -U postgres; do sleep 1; done
+    - psql -h postgres -U postgres -c "CREATE ROLE id LOGIN PASSWORD 'id'" -c "CREATE DATABASE id_test"
+    - psql -h postgres -U postgres -d id_test -v ON_ERROR_STOP=1 -f schema.sql
 
 build:
   stage: build
