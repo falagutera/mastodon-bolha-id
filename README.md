@@ -89,6 +89,7 @@ All configuration is in environment variables. See `.env.example`.
 | `ID_DB_PORT`, `ID_DB_USER`, `ID_DB_NAME`, `ID_DB_SSLMODE` | no | `5432`, `id`, `id`, `require` | Set `disable` only on a trusted local network |
 | `ID_REDIS_ADDR`, `ID_REDIS_PASSWORD` | yes | | `host:port` and its password. The app refuses to start without a password |
 | `ID_LISTEN` | no | `:8080` | |
+| `ID_METRICS_LISTEN` | no | off | Where `/metrics` (Prometheus) listens, like `:9090`: a port of its own, with no sign-in. Never publish it. |
 | `ID_LANG` | no | `pt-BR` | Page language when the browser doesn't say (`pt-BR` or `en`) |
 | `ID_ALLOW_SILENCED` | no | `true` | Whether silenced (limited) accounts can sign in |
 | `ID_SESSION_TTL` | no | `2h` | The session here; within it, tools don't send people to the instance again. Kept short for shared devices: signing out of a tool doesn't end it |

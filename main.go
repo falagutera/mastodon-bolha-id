@@ -7,7 +7,6 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"html/template"
@@ -22,6 +21,9 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+
+	"gitlab.gutocarvalho.net/open/base/goweb/logkit"
+	"gitlab.gutocarvalho.net/open/base/goweb/metrics"
 )
 
 //go:embed templates/*.html
@@ -29,8 +31,6 @@ var templateFS embed.FS
 
 //go:embed assets
 var assetFS embed.FS
-
-const drainTimeout = 20 * time.Second
 
 type config struct {
 	listen               string
@@ -59,6 +59,8 @@ type config struct {
 	// Account linking (link.go): PeerTube database DSN and its auth plugin name.
 	peertubeDSN    string
 	peertubePlugin string
+
+	metrics metrics.Config // the /metrics listener; off when empty
 }
 
 func env(key, fallback string) string {
@@ -126,6 +128,10 @@ func loadConfig() (config, error) {
 		redisAddr:            os.Getenv("ID_REDIS_ADDR"),
 		redisPassword:        os.Getenv("ID_REDIS_PASSWORD"),
 		peertubePlugin:       env("ID_LINK_PEERTUBE_PLUGIN", "peertube-plugin-auth-openid-connect"),
+	}
+	c.metrics.Listen = os.Getenv("ID_METRICS_LISTEN")
+	if c.metrics.Check() != nil {
+		return c, fmt.Errorf("ID_METRICS_LISTEN must be host:port or :port, got %q", c.metrics.Listen)
 	}
 	var err error
 	if c.signingKey, err = secretEnv("ID_SIGNING_KEY"); err != nil {
@@ -204,33 +210,34 @@ func main() {
 		}
 		return
 	}
+	logkit.Init("id", version) // one JSON object per line from here on
 	cfg, err := loadConfig()
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	keys, err := newKeySet(cfg.signingKey, cfg.previousKey)
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	clients, err := loadClients(cfg.clientsFile)
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	ctx := context.Background()
 	db, err := openStore(ctx, cfg)
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	if err := db.check(ctx); err != nil {
-		log.Fatalf("database: %v (was schema.sql applied?)", err)
+		logkit.Fatal(fmt.Errorf("database: %w (was schema.sql applied?)", err))
 	}
 	rdb := redis.NewClient(&redis.Options{Addr: cfg.redisAddr, Password: cfg.redisPassword})
 	if err := rdb.Ping(ctx).Err(); err != nil {
-		log.Fatalf("redis: %v", err)
+		logkit.Fatal(fmt.Errorf("redis: %w", err))
 	}
 	tmpl, err := parseTemplates()
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	api := &mastodon{
 		base: cfg.instance, clientID: cfg.mastodonClientID, clientSecret: cfg.mastodonClientSecret,
@@ -239,12 +246,19 @@ func main() {
 	}
 	s := newServer(cfg, tmpl, api, db, rdb, keys, clients)
 	if err := s.setupLinkers(ctx); err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	log.Printf("id %s listening on %s, issuer %s, instance %s, %d clients", version, cfg.listen, cfg.issuer, cfg.domain, len(clients))
+	s.probes.Check("valkey", func(ctx context.Context) error { return rdb.Ping(ctx).Err() })
+	s.probes.Check("database", db.pool.Ping)
+	m := s.newMetrics()
+	m.Health(health(map[string]func(context.Context) error{
+		"database": db.pool.Ping,
+		"valkey":   func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
+	}))
 	srv := &http.Server{
 		Addr:              cfg.listen,
-		Handler:           s.routes(),
+		Handler:           m.HTTP(s.routes()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -253,20 +267,12 @@ func main() {
 	}
 	stop, cancel := signal.NotifyContext(ctx, syscall.SIGTERM, syscall.SIGINT)
 	defer cancel()
-	drained := make(chan struct{})
-	go func() {
-		defer close(drained)
-		<-stop.Done()
-		done, cancel := context.WithTimeout(ctx, drainTimeout)
-		defer cancel()
-		if err := srv.Shutdown(done); err != nil {
-			log.Printf("shutdown: %v", err)
-		}
-	}()
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+	if err := m.Start(stop, cfg.metrics.Listen); err != nil {
+		logkit.Fatal(err)
 	}
-	<-drained
+	if err := s.probes.Serve(stop, srv); err != nil { // returns after the requests in flight end
+		logkit.Fatal(err)
+	}
 }
 
 func parseTemplates() (*template.Template, error) {

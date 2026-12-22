@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"gitlab.gutocarvalho.net/open/base/goweb/probe"
 	"gitlab.gutocarvalho.net/open/bolha/id/internal/relnotes"
 )
 
@@ -34,10 +35,12 @@ type server struct {
 	now     func() time.Time
 	// linkers by client id, for clients with account_link.
 	linkers map[string]accountLinker
+
+	probes *probe.Probes // /livez, /readyz and the stop
 }
 
 func newServer(cfg config, tmpl *template.Template, api *mastodon, db *store, rdb *redis.Client, keys *keySet, clients clientList) *server {
-	return &server{cfg: cfg, tmpl: tmpl, api: api, db: db, rdb: rdb, kv: kv{rdb: rdb}, keys: keys, clients: clients, now: time.Now,
+	return &server{probes: probe.New(), cfg: cfg, tmpl: tmpl, api: api, db: db, rdb: rdb, kv: kv{rdb: rdb}, keys: keys, clients: clients, now: time.Now,
 		linkers: map[string]accountLinker{}}
 }
 
@@ -67,7 +70,8 @@ func (s *server) setupLinkers(ctx context.Context) error {
 
 func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", s.handleHealth)
+	s.probes.Register(mux)                       // /livez and /readyz
+	mux.Handle("GET /healthz", s.probes.Ready()) // the old name; it already looked at what the app needs
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		fmt.Fprint(w, "User-agent: *\nDisallow: /\n")
@@ -95,20 +99,6 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /logout", s.handleLogout)
 	mux.HandleFunc("POST /logout", s.handleLogout)
 	return securityHeaders(mux)
-}
-
-func (s *server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-	defer cancel()
-	if err := s.rdb.Ping(ctx).Err(); err != nil {
-		http.Error(w, "redis", http.StatusServiceUnavailable)
-		return
-	}
-	if err := s.db.pool.Ping(ctx); err != nil {
-		http.Error(w, "database", http.StatusServiceUnavailable)
-		return
-	}
-	fmt.Fprintln(w, "ok")
 }
 
 func noContent(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }

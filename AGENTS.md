@@ -56,6 +56,7 @@ where `e.get(b, "/authorize", authParams(...))` returns the consent HTML (write 
 | File | What |
 |---|---|
 | `main.go` | config from env (`loadConfig`, validation, `ID_ROLE_GROUPS`), wiring, HTTP timeouts |
+| `ops.go`, `ops_test.go` | `/metrics`, `/livez`, `/readyz`, the stop and JSON logs (goweb `metrics`, `probe`, `logkit`; its decisions 0018, 0020): `/metrics` only on the ID_METRICS_LISTEN listener, never on the app's port |
 | `server.go` | routes, CSP and security headers, cookies (`__Host-`), sessions, `sameSite`, views |
 | `clients.go` | the clients file: `parseClients` (all validation), `checkRedirect`, `checkSecret`, exact `allowsRedirect` |
 | `oidc.go` | discovery, JWKS, `/authorize` (`handleAuthorize`), `continueAuth`, `/consent`, `issueCode` |

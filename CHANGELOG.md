@@ -3,6 +3,13 @@
 All notable changes to id. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/id:<version>-<build>`.
 
+## 0.4.0 — 2026-12-22
+
+- `/livez` and `/readyz`, for Kubernetes: the first says the process answers, the second that it can take requests (its database and Valkey answer and it is not stopping).
+- On a stop or an update, the app first says it is leaving, so no new request reaches it.
+- `/metrics` for Prometheus, on a port of its own: `ID_METRICS_LISTEN` (e.g. `:9090`), off by default.
+- The log is one JSON object per line, plain text on a terminal.
+
 ## 0.3.2 — 2026-11-09
 
 - The two OIDC redirects are annotated for gosec (G710, open redirect): they only reach a `redirect_uri` or `post_logout_redirect_uri` the client registered, checked before. No behavior change.
