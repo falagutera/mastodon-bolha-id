@@ -304,7 +304,7 @@ This app decides who gets into other tools, so it is tested and reviewed as a se
 **Every pipeline.** GitLab CI ([`.gitlab-ci.yml`](.gitlab-ci.yml), plus the shared security stage from `open/base/ci-templates`, file `security.yml`) runs on every push. The test job runs on every pipeline; the security stage runs on every merge request and every push to `main`; the image is built and published only from `main`.
 
 - Blocking (the pipeline fails and no image is published):
-  - `go vet`, a `gofmt` check, and the full test suite against real PostgreSQL 17 and Redis 7.4 services;
+  - `go vet`, a `gofmt` check, and the full test suite against real PostgreSQL 17 and Valkey 9.1 services;
   - `govulncheck`: known vulnerabilities in Go code paths this app actually reaches;
   - `gitleaks`: secrets committed to the repository;
   - `trivy`: critical vulnerabilities that have a fix, secrets and misconfigurations in the repository.
@@ -355,7 +355,7 @@ The flow tests run the whole sign-in against a fake Mastodon and need PostgreSQL
 
 ```sh
 docker run -d --rm --name id-pg -p 55432:5432 -e POSTGRES_PASSWORD=admin postgres:17-alpine
-docker run -d --rm --name id-redis -p 56379:6379 redis:7.4-alpine
+docker run -d --rm --name id-redis -p 56379:6379 valkey/valkey:9.1-alpine
 docker exec id-pg psql -U postgres -c "CREATE ROLE id LOGIN PASSWORD 'id'" -c "CREATE DATABASE id_test"
 docker exec -i id-pg psql -U postgres -d id_test < schema.sql
 ID_TEST_DB_HOST=127.0.0.1 ID_TEST_DB_PORT=55432 ID_TEST_REDIS=127.0.0.1:56379 PGPASSWORD=admin go test -p 1 ./...

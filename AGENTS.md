@@ -29,7 +29,7 @@ never point them at a shared server. They refuse a database name that does not e
 P=55611 R=55612   # any free ports
 docker rm -f id-pg-$P id-redis-$R 2>/dev/null   # leftovers of an earlier run
 docker run -d --name id-pg-$P -p $P:5432 -e POSTGRES_PASSWORD=pg postgres:17-alpine &&
-  docker run -d --name id-redis-$R -p $R:6379 redis:7.4-alpine &&
+  docker run -d --name id-redis-$R -p $R:6379 valkey/valkey:9.1-alpine &&
   until docker exec id-pg-$P pg_isready -h 127.0.0.1 -U postgres -q; do sleep 1; done &&
   docker exec id-pg-$P psql -q -U postgres -c "CREATE ROLE id LOGIN PASSWORD 'id'" -c "CREATE DATABASE id_test" &&
   docker exec -i id-pg-$P psql -q -U postgres -d id_test -v ON_ERROR_STOP=1 -f - < schema.sql &&
@@ -146,7 +146,7 @@ A change that weakens one of these is a bug, even if no test catches it yet.
 
 ## Security checks
 
-CI runs gofmt, vet, the tests against PostgreSQL 17 and Redis 7.4, govulncheck, and the shared
+CI runs gofmt, vet, the tests against PostgreSQL 17 and Valkey 9.1, govulncheck, and the shared
 scanners (gitleaks, trivy blocking; semgrep, gosec, hadolint, yamllint, poutine informative).
 Scanners do not see protocol mistakes: review every change to `oidc.go`, `token.go`, `login.go`,
 `clients.go` or `keys.go` against OpenID Connect Core and RFC 9700, and add a regression test to
