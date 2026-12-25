@@ -17,7 +17,7 @@ test:
   services:
     - name: postgres:17-alpine
       alias: postgres
-    - name: valkey/valkey:9.1-alpine
+    - name: valkey/valkey:9.2-alpine
       alias: redis
   variables:
     CGO_ENABLED: "0"
@@ -42,7 +42,7 @@ go:race:
   services:
     - name: postgres:17-alpine
       alias: postgres
-    - name: valkey/valkey:9.1-alpine
+    - name: valkey/valkey:9.2-alpine
       alias: redis
   variables:
     POSTGRES_PASSWORD: admin

@@ -59,6 +59,6 @@ services:
       retries: 10
 
   redis:
-    image: valkey/valkey:9.1-alpine
+    image: valkey/valkey:9.2-alpine
     restart: unless-stopped
     command: ["valkey-server", "--requirepass", "${ID_REDIS_PASSWORD:?set ID_REDIS_PASSWORD in .env}", "--save", "", "--appendonly", "no"]
